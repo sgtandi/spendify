@@ -488,7 +488,7 @@ final class ReceiptAIService {
         }
 
         let base64String = imageData.base64EncodedString()
-        let urlString = "https://generativelanguage.googleapis.com/v1beta/models/gemini-2.0-flash:generateContent?key=\(apiKey)"
+        let urlString = "https://generativelanguage.googleapis.com/v1beta/models/gemini-3.6-flash:generateContent?key=\(apiKey)"
 
         guard let url = URL(string: urlString) else {
             throw ReceiptScanError.parsingFailed
