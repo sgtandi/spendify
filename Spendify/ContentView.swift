@@ -37,6 +37,7 @@ struct ContentView: View {
         }
         .animation(.easeInOut(duration: 0.35), value: isSplashActive)
         .animation(.easeInOut(duration: 0.35), value: hasCompletedOnboarding)
+        .tint(.primary)
         .environmentObject(languageManager)
         .environmentObject(currencyManager)
     }

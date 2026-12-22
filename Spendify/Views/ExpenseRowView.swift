@@ -9,57 +9,46 @@ import SwiftUI
 import SwiftData
 
 struct ExpenseRowView: View {
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     @EnvironmentObject private var languageManager: LanguageManager
     @EnvironmentObject private var currencyManager: CurrencyManager
     let expense: Expense
 
+    private var categoryTitle: String {
+        expense.category.localizedTitle(using: languageManager)
+    }
+
+    private var layout: AnyLayout {
+        dynamicTypeSize.isAccessibilitySize
+            ? AnyLayout(VStackLayout(alignment: .leading, spacing: 4))
+            : AnyLayout(HStackLayout(spacing: 12))
+    }
+
     var body: some View {
-        HStack(spacing: 14) {
-            // Minimalist monochrome icon container
-            ZStack {
-                Circle()
-                    .fill(Color(.secondarySystemBackground))
-                    .frame(width: 40, height: 40)
-                    .overlay(
-                        Circle()
-                            .stroke(Color.primary.opacity(0.06), lineWidth: 1)
-                    )
+        HStack(spacing: 16) {
+            Image(systemName: expense.category.icon)
+                .foregroundStyle(.secondary)
+                .frame(width: 28)
+                .accessibilityLabel(categoryTitle)
+                .accessibilityHidden(expense.note.isEmpty)
 
-                Image(systemName: expense.category.icon)
-                    .font(.system(size: 16, weight: .regular))
-                    .foregroundStyle(.primary)
-            }
+            layout {
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(expense.note.isEmpty ? categoryTitle : expense.note)
+                        .lineLimit(dynamicTypeSize.isAccessibilitySize ? 3 : 1)
 
-            VStack(alignment: .leading, spacing: 3) {
-                Text(expense.note.isEmpty ? expense.category.localizedTitle(using: languageManager) : expense.note)
-                    .font(.system(size: 15, weight: .medium))
-                    .foregroundStyle(.primary)
-                    .lineLimit(1)
-
-                HStack(spacing: 6) {
-                    if !expense.note.isEmpty {
-                        Text(expense.category.localizedTitle(using: languageManager))
-                            .font(.system(size: 12))
-                            .foregroundStyle(.secondary)
-
-                        Text("•")
-                            .font(.system(size: 10))
-                            .foregroundStyle(.tertiary)
-                    }
-
-                    Text(expense.date.formatted(date: .abbreviated, time: .shortened))
-                        .font(.system(size: 12))
+                    Text(expense.date, format: .dateTime.day().month(.abbreviated).hour().minute())
+                        .font(.subheadline)
                         .foregroundStyle(.secondary)
                 }
+                .frame(maxWidth: .infinity, alignment: .leading)
+
+                Text(currencyManager.format(expense.amount))
+                    .monospacedDigit()
+                    .layoutPriority(1)
             }
-
-            Spacer()
-
-            Text(currencyManager.format(expense.amount))
-                .font(.system(size: 15, weight: .semibold, design: .monospaced))
-                .foregroundStyle(.primary)
         }
-        .padding(.vertical, 4)
+        .accessibilityElement(children: .combine)
     }
 }
 

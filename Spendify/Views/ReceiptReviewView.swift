@@ -25,10 +25,6 @@ struct ReceiptReviewView: View {
     @State private var note: String = ""
     @State private var items: [ReceiptItem] = []
 
-    private var currencySymbol: String {
-        currencyManager.currentCurrency.symbol
-    }
-
     private var parsedAmount: Double {
         Double(amountString.replacingOccurrences(of: ",", with: ".")) ?? 0.0
     }
@@ -38,292 +34,117 @@ struct ReceiptReviewView: View {
     }
 
     private var isValid: Bool {
-        parsedAmount > 0 || selectedItemsTotal > 0
+        parsedAmount > 0
     }
 
     var body: some View {
-        ScrollView {
-                VStack(spacing: 24) {
-                    // Receipt Image Thumbnail & Merchant Card
-                    HStack(spacing: 16) {
-                        if let image = receiptImage {
-                            Image(uiImage: image)
-                                .resizable()
-                                .scaledToFill()
-                                .frame(width: 64, height: 84)
-                                .clipShape(RoundedRectangle(cornerRadius: 10, style: .continuous))
-                                .overlay(
-                                    RoundedRectangle(cornerRadius: 10, style: .continuous)
-                                        .stroke(Color.primary.opacity(0.1), lineWidth: 1)
-                                )
-                        }
-
-                        VStack(alignment: .leading, spacing: 6) {
-                            Text(languageManager.localized(.merchant))
-                                .font(.system(size: 10, weight: .bold))
-                                .foregroundStyle(.secondary)
-                                .tracking(1.2)
-
-                            TextField(languageManager.localized(.merchant), text: $merchantText)
-                                .font(.system(size: 17, weight: .semibold))
-                                .textFieldStyle(.plain)
-
-                            HStack(spacing: 6) {
-                                Image(systemName: "sparkles")
-                                    .font(.system(size: 11))
-                                    .foregroundStyle(.secondary)
-
-                                Text("\(Int(scannedReceipt.confidence * 100))% AI Confidence")
-                                    .font(.system(size: 11, weight: .medium))
-                                    .foregroundStyle(.secondary)
-                            }
-                        }
+        Form {
+            Section {
+                HStack(spacing: 16) {
+                    if let image = receiptImage {
+                        Image(uiImage: image)
+                            .resizable()
+                            .scaledToFill()
+                            .frame(width: 56, height: 72)
+                            .clipShape(.rect(cornerRadius: 8))
+                            .accessibilityHidden(true)
                     }
-                    .padding(16)
-                    .frame(maxWidth: .infinity, alignment: .leading)
-                    .background(
-                        RoundedRectangle(cornerRadius: 16, style: .continuous)
-                            .fill(Color(.secondarySystemBackground))
-                    )
 
-                    // Total Amount Card
-                    VStack(spacing: 6) {
-                        Text(languageManager.localized(.amount))
-                            .font(.system(size: 11, weight: .bold))
+                    VStack(alignment: .leading, spacing: 4) {
+                        Text(languageManager.localized(.merchant))
+                            .font(.subheadline)
                             .foregroundStyle(.secondary)
-                            .tracking(1.5)
 
-                        HStack(alignment: .center, spacing: 6) {
-                            Text(currencySymbol)
-                                .font(.system(size: 34, weight: .light, design: .rounded))
-                                .foregroundStyle(.secondary)
-
-                            TextField("0", text: $amountString)
-                                .keyboardType(.decimalPad)
-                                .font(.system(size: 44, weight: .semibold, design: .rounded))
-                                .multilineTextAlignment(.leading)
-                                .frame(minWidth: 80, alignment: .leading)
-                                .fixedSize(horizontal: true, vertical: false)
-                        }
-                        .frame(maxWidth: .infinity, alignment: .center)
-                        .padding(.vertical, 8)
+                        TextField(languageManager.localized(.merchant), text: $merchantText)
+                            .font(.headline)
                     }
-
-                    // Category Selection Chips
-                    VStack(alignment: .leading, spacing: 12) {
-                        Text(languageManager.localized(.category))
-                            .font(.system(size: 11, weight: .bold))
-                            .foregroundStyle(.secondary)
-                            .tracking(1.5)
-
-                        LazyVGrid(columns: [GridItem(.adaptive(minimum: 100), spacing: 8)], spacing: 8) {
-                            ForEach(ExpenseCategory.allCases) { cat in
-                                Button {
-                                    selectedCategory = cat
-                                } label: {
-                                    HStack(spacing: 6) {
-                                        Image(systemName: cat.icon)
-                                            .font(.system(size: 12))
-
-                                        Text(cat.localizedTitle(using: languageManager))
-                                            .font(.system(size: 11, weight: selectedCategory == cat ? .semibold : .regular))
-                                            .lineLimit(1)
-                                            .minimumScaleFactor(0.8)
-                                    }
-                                    .padding(.horizontal, 10)
-                                    .padding(.vertical, 10)
-                                    .frame(maxWidth: .infinity)
-                                    .background(
-                                        RoundedRectangle(cornerRadius: 10, style: .continuous)
-                                            .fill(selectedCategory == cat ? Color.primary : Color(.secondarySystemBackground))
-                                    )
-                                    .foregroundStyle(selectedCategory == cat ? Color(.systemBackground) : Color.primary)
-                                }
-                                .buttonStyle(.plain)
-                            }
-                        }
-                    }
-
-                    // Date & Optional Note
-                    VStack(spacing: 0) {
-                        DatePicker(
-                            languageManager.localized(.date),
-                            selection: $date,
-                            displayedComponents: [.date, .hourAndMinute]
-                        )
-                        .font(.system(size: 14))
-                        .padding(.vertical, 12)
-                        .padding(.horizontal, 16)
-
-                        Divider()
-                            .overlay(Color.primary.opacity(0.06))
-
-                        HStack(spacing: 10) {
-                            Image(systemName: "square.and.pencil")
-                                .font(.system(size: 14))
-                                .foregroundStyle(.secondary)
-
-                            TextField(languageManager.localized(.noteOptional), text: $note)
-                                .font(.system(size: 14))
-                        }
-                        .padding(.vertical, 12)
-                        .padding(.horizontal, 16)
-                    }
-                    .background(
-                        RoundedRectangle(cornerRadius: 14, style: .continuous)
-                            .fill(Color(.secondarySystemBackground))
-                    )
-
-                    // Detected Line Items Section
-                    VStack(alignment: .leading, spacing: 12) {
-                        HStack {
-                            Text(languageManager.localized(.recognizedItems))
-                                .font(.system(size: 11, weight: .bold))
-                                .foregroundStyle(.secondary)
-                                .tracking(1.5)
-
-                            Spacer()
-
-                            if !items.isEmpty {
-                                Text("\(items.count) \(languageManager.localized(.itemsCount))")
-                                    .font(.system(size: 11, weight: .medium))
-                                    .foregroundStyle(.secondary)
-                            }
-                        }
-
-                        if items.isEmpty {
-                            HStack(spacing: 10) {
-                                Image(systemName: "info.circle")
-                                    .font(.system(size: 14))
-                                    .foregroundStyle(.secondary)
-                                Text(languageManager.localized(.noItemsDetected))
-                                    .font(.system(size: 13))
-                                    .foregroundStyle(.secondary)
-                            }
-                            .padding(14)
-                            .frame(maxWidth: .infinity, alignment: .leading)
-                            .background(
-                                RoundedRectangle(cornerRadius: 12, style: .continuous)
-                                    .fill(Color(.secondarySystemBackground))
-                            )
-                        } else {
-                            VStack(spacing: 0) {
-                                ForEach($items) { $item in
-                                    HStack(spacing: 12) {
-                                        Button {
-                                            item.isSelected.toggle()
-                                            recalculateTotalIfSelectedOnly()
-                                        } label: {
-                                            Image(systemName: item.isSelected ? "checkmark.circle.fill" : "circle")
-                                                .font(.system(size: 18))
-                                                .foregroundStyle(item.isSelected ? Color.primary : Color.secondary)
-                                        }
-                                        .buttonStyle(.plain)
-
-                                        VStack(alignment: .leading, spacing: 2) {
-                                            HStack(spacing: 4) {
-                                                if item.quantity > 1 {
-                                                    Text("\(item.quantity)x")
-                                                        .font(.system(size: 12, weight: .bold, design: .rounded))
-                                                        .foregroundStyle(.secondary)
-                                                }
-                                                Text(item.name)
-                                                    .font(.system(size: 14, weight: .medium))
-                                                    .foregroundStyle(item.isSelected ? Color.primary : Color.secondary)
-                                            }
-                                        }
-
-                                        Spacer()
-
-                                        Text(item.formattedPrice)
-                                            .font(.system(size: 14, weight: .semibold, design: .rounded))
-                                            .foregroundStyle(item.isSelected ? Color.primary : Color.secondary)
-                                    }
-                                    .padding(.vertical, 12)
-                                    .padding(.horizontal, 16)
-
-                                    if item.id != items.last?.id {
-                                        Divider()
-                                            .overlay(Color.primary.opacity(0.06))
-                                            .padding(.leading, 46)
-                                    }
-                                }
-                            }
-                            .background(
-                                RoundedRectangle(cornerRadius: 14, style: .continuous)
-                                    .fill(Color(.secondarySystemBackground))
-                            )
-                        }
-                    }
-
-                    // Save Buttons
-                    VStack(spacing: 12) {
-                        // Button 1: Save as single combined expense
-                        Button {
-                            saveCombinedExpense()
-                        } label: {
-                            HStack(spacing: 8) {
-                                Image(systemName: "plus.circle.fill")
-                                    .font(.system(size: 16))
-                                Text(languageManager.localized(.saveCombinedExpense))
-                                    .font(.system(size: 15, weight: .semibold))
-                            }
-                            .frame(maxWidth: .infinity)
-                            .padding(.vertical, 16)
-                            .background(isValid ? Color.primary : Color.primary.opacity(0.1))
-                            .foregroundStyle(isValid ? Color(.systemBackground) : Color.secondary)
-                            .clipShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
-                        }
-                        .disabled(!isValid)
-
-                        // Button 2: Save individual items as separate expenses (if multiple items exist)
-                        if items.count > 1 {
-                            Button {
-                                saveIndividualItems()
-                            } label: {
-                                HStack(spacing: 8) {
-                                    Image(systemName: "square.stack.3d.up.fill")
-                                        .font(.system(size: 14))
-                                    Text(languageManager.localized(.saveIndividualItems))
-                                        .font(.system(size: 14, weight: .medium))
-                                }
-                                .frame(maxWidth: .infinity)
-                                .padding(.vertical, 14)
-                                .background(Color(.secondarySystemBackground))
-                                .foregroundStyle(.primary)
-                                .clipShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
-                                .overlay(
-                                    RoundedRectangle(cornerRadius: 14, style: .continuous)
-                                        .stroke(Color.primary.opacity(0.08), lineWidth: 1)
-                                )
-                            }
-                        }
-                    }
-                    .padding(.top, 8)
                 }
-                .padding(.horizontal, 20)
-                .padding(.vertical, 16)
+            } footer: {
+                Text("\(languageManager.localized(.scanConfidence)): \(scannedReceipt.confidence, format: .percent.precision(.fractionLength(0)))")
             }
-            .navigationTitle(languageManager.localized(.reviewScannedReceipt))
-            .navigationBarTitleDisplayMode(.inline)
-            .toolbar {
-                ToolbarItem(placement: .cancellationAction) {
-                    Button {
-                        dismiss()
-                    } label: {
-                        Image(systemName: "xmark")
-                            .font(.system(size: 12, weight: .bold))
-                            .foregroundStyle(.primary)
-                            .padding(8)
-                            .background(Color(.secondarySystemBackground))
-                            .clipShape(Circle())
+
+            Section(languageManager.localized(.amount)) {
+                AmountField(text: $amountString)
+            }
+
+            Section {
+                CategoryPicker(selection: $selectedCategory)
+
+                DatePicker(
+                    languageManager.localized(.date),
+                    selection: $date,
+                    displayedComponents: [.date, .hourAndMinute]
+                )
+
+                TextField(languageManager.localized(.noteOptional), text: $note, axis: .vertical)
+                    .lineLimit(1...4)
+            }
+
+            Section(languageManager.localized(.recognizedItems)) {
+                if items.isEmpty {
+                    Text(languageManager.localized(.noItemsDetected))
+                        .foregroundStyle(.secondary)
+                } else {
+                    ForEach($items) { $item in
+                        itemRow($item)
                     }
                 }
             }
-            .onAppear {
-                initializeForm()
+
+            if items.count > 1 {
+                Section {
+                    Button(languageManager.localized(.saveIndividualItems), systemImage: "square.stack") {
+                        saveIndividualItems()
+                    }
+                }
             }
         }
+        .scrollDismissesKeyboard(.interactively)
+        .navigationTitle(languageManager.localized(.reviewScannedReceipt))
+        .navigationBarTitleDisplayMode(.inline)
+        .toolbar {
+            ToolbarItem(placement: .cancellationAction) {
+                Button(languageManager.localized(.cancel), role: .cancel) {
+                    dismiss()
+                }
+            }
+            ToolbarItem(placement: .confirmationAction) {
+                Button(languageManager.localized(.save)) {
+                    saveCombinedExpense()
+                }
+                .disabled(!isValid)
+            }
+        }
+        .onAppear {
+            initializeForm()
+        }
+    }
+
+    private func itemRow(_ item: Binding<ReceiptItem>) -> some View {
+        let value = item.wrappedValue
+
+        return Button {
+            item.wrappedValue.isSelected.toggle()
+            recalculateTotalIfSelectedOnly()
+        } label: {
+            HStack(spacing: 12) {
+                Image(systemName: value.isSelected ? "checkmark.circle.fill" : "circle")
+                    .imageScale(.large)
+                    .foregroundStyle(value.isSelected ? .primary : .secondary)
+                    .accessibilityHidden(true)
+
+                Text(value.quantity > 1 ? "\(value.quantity) × \(value.name)" : value.name)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+
+                Text(currencyManager.format(value.price))
+                    .monospacedDigit()
+                    .foregroundStyle(.secondary)
+            }
+            .contentShape(.rect)
+        }
+        .buttonStyle(.plain)
+        .accessibilityAddTraits(value.isSelected ? .isSelected : [])
+    }
 
     private func initializeForm() {
         merchantText = scannedReceipt.merchantName
@@ -361,6 +182,7 @@ struct ReceiptReviewView: View {
             note: note.trimmingCharacters(in: .whitespacesAndNewlines)
         )
         modelContext.insert(expense)
+        try? modelContext.save()
         onSaved?()
         dismiss()
     }
@@ -383,6 +205,7 @@ struct ReceiptReviewView: View {
             modelContext.insert(expense)
         }
 
+        try? modelContext.save()
         onSaved?()
         dismiss()
     }

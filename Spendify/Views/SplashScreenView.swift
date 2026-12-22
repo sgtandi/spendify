@@ -9,6 +9,7 @@ import SwiftUI
 
 struct SplashScreenView: View {
     @EnvironmentObject private var languageManager: LanguageManager
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     var onFinished: () -> Void
 
     @State private var isAppeared: Bool = false
@@ -87,19 +88,21 @@ struct SplashScreenView: View {
                     CardSticker()
                         .rotationEffect(.degrees(floatPhase1 ? 16 : -8))
                         .offset(y: floatPhase1 ? 6 : -10)
-                        .position(x: w * 0.20, y: h * 0.43)
+                        .position(x: w * 0.13, y: h * 0.41)
                 }
                 .scaleEffect(isAppeared ? 1 : 0.6)
                 .opacity(isAppeared ? 1 : 0)
+                .accessibilityHidden(true)
 
                 // MARK: - Center Hero Brand Typography
                 VStack(spacing: 8) {
                     Text(languageManager.localized(.appTitle))
-                        .font(.system(size: 44, weight: .bold, design: .rounded))
+                        .font(.system(.largeTitle, design: .rounded, weight: .bold))
+                        .accessibilityAddTraits(.isHeader)
                         .foregroundStyle(.primary)
 
                     Text(languageManager.localized(.splashTagline))
-                        .font(.system(size: 15, weight: .regular))
+                        .font(.body)
                         .foregroundStyle(.secondary)
                         .multilineTextAlignment(.center)
                         .padding(.horizontal, 32)
@@ -113,26 +116,13 @@ struct SplashScreenView: View {
                     Spacer()
 
                     VStack(spacing: 12) {
-                        Button {
+                        PrimaryActionButton(title: languageManager.localized(.onboardingGetStarted)) {
                             finishSplash()
-                        } label: {
-                            Text(languageManager.localized(.onboardingGetStarted))
-                                .font(.system(size: 16, weight: .semibold))
-                                .foregroundStyle(Color(.systemBackground))
-                                .frame(maxWidth: .infinity)
-                                .frame(height: 54)
-                                .background(
-                                    RoundedRectangle(cornerRadius: 16, style: .continuous)
-                                        .fill(Color.primary)
-                                        .shadow(color: Color.primary.opacity(0.12), radius: 12, y: 5)
-                                )
                         }
-                        .buttonStyle(.plain)
-                        .transaction { $0.animation = nil }
 
                         Text(languageManager.localized(.loginPrivacyNote))
-                            .font(.system(size: 11))
-                            .foregroundStyle(.tertiary)
+                            .font(.footnote)
+                            .foregroundStyle(.secondary)
                             .multilineTextAlignment(.center)
                             .padding(.horizontal, 24)
                     }
@@ -143,6 +133,11 @@ struct SplashScreenView: View {
             }
         }
         .onAppear {
+            guard !reduceMotion else {
+                isAppeared = true
+                return
+            }
+
             // Entrance animation
             withAnimation(.spring(response: 0.8, dampingFraction: 0.75)) {
                 isAppeared = true
@@ -164,7 +159,6 @@ struct SplashScreenView: View {
     private func finishSplash() {
         guard !hasFinished else { return }
         hasFinished = true
-        UIImpactFeedbackGenerator(style: .medium).impactOccurred()
         withAnimation(.easeInOut(duration: 0.35)) {
             onFinished()
         }

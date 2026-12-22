@@ -10,25 +10,17 @@ import SwiftData
 
 struct MainTabView: View {
     @EnvironmentObject private var languageManager: LanguageManager
-    @State private var selectedTab: Int = 0
 
     var body: some View {
-        TabView(selection: $selectedTab) {
-            HomeView()
-                .tabItem {
-                    Image(systemName: selectedTab == 0 ? "house.fill" : "house")
-                    Text(languageManager.localized(.tabHome))
-                }
-                .tag(0)
+        TabView {
+            Tab(languageManager.localized(.tabHome), systemImage: "house") {
+                HomeView()
+            }
 
-            ProfileView()
-                .tabItem {
-                    Image(systemName: selectedTab == 1 ? "person.fill" : "person")
-                    Text(languageManager.localized(.tabProfile))
-                }
-                .tag(1)
+            Tab(languageManager.localized(.tabProfile), systemImage: "gearshape") {
+                ProfileView()
+            }
         }
-        .tint(.primary)
     }
 }
 
