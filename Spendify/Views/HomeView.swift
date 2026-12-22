@@ -22,6 +22,13 @@ struct HomeView: View {
         return allExpenses.filter { selectedPeriod.contains(date: $0.date, relativeTo: now) }
     }
 
+    /// "All" appears only when some expenses fall outside this year and would otherwise be hidden.
+    private var periods: [TimePeriod] {
+        let now = Date()
+        let hasOtherYears = allExpenses.contains { !TimePeriod.year.contains(date: $0.date, relativeTo: now) }
+        return hasOtherYears ? [.week, .month, .year, .all] : [.week, .month, .year]
+    }
+
     var body: some View {
         let expenses = filteredExpenses
 
@@ -30,7 +37,8 @@ struct HomeView: View {
                 Section {
                     SummaryCardView(
                         total: expenses.reduce(0) { $0 + $1.amount },
-                        selectedPeriod: $selectedPeriod
+                        selectedPeriod: $selectedPeriod,
+                        periods: periods
                     )
                 }
 
@@ -73,10 +81,15 @@ struct HomeView: View {
                 }
             }
             .sheet(isPresented: $isShowingAddExpense) {
-                AddExpenseView()
+                AddExpenseView(onSaved: showPeriod)
             }
             .sheet(isPresented: $isShowingReceiptScanner) {
-                ReceiptScannerSheet()
+                ReceiptScannerSheet(onReceiptSaved: showPeriod)
+            }
+            .onChange(of: periods) { _, newPeriods in
+                if !newPeriods.contains(selectedPeriod) {
+                    selectedPeriod = .year
+                }
             }
         }
     }
@@ -92,6 +105,12 @@ struct HomeView: View {
             }
             .buttonStyle(.bordered)
         }
+    }
+
+    /// Switches to a period that includes the date, so a newly saved expense is always visible.
+    private func showPeriod(including date: Date) {
+        guard !selectedPeriod.contains(date: date) else { return }
+        selectedPeriod = [.month, .year].first { $0.contains(date: date) } ?? .all
     }
 
     private func deleteExpense(_ expense: Expense) {

@@ -207,39 +207,7 @@ final class ReceiptAIService {
     }
 
     private func extractDate(from lines: [TextLine]) -> Date? {
-        let datePatterns: [String] = [
-            #"\b(\d{1,2})[/.-](\d{1,2})[/.-](\d{2,4})\b"#,
-            #"\b(\d{4})[/.-](\d{1,2})[/.-](\d{1,2})\b"#,
-            #"\b\d{1,2}\s+(?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)[a-z]*\s+\d{2,4}\b"#
-        ]
-
-        let formatters: [DateFormatter] = [
-            "dd/MM/yyyy", "MM/dd/yyyy", "dd-MM-yyyy", "yyyy-MM-dd",
-            "dd/MM/yy", "MM/dd/yy", "dd-MM-yy", "d MMM yyyy", "dd MMMM yyyy",
-            "yyyy/MM/dd"
-        ].map { format in
-            let df = DateFormatter()
-            df.dateFormat = format
-            df.locale = Locale(identifier: "en_US_POSIX")
-            return df
-        }
-
-        for line in lines {
-            for pattern in datePatterns {
-                if let regex = try? NSRegularExpression(pattern: pattern, options: .caseInsensitive),
-                   let match = regex.firstMatch(in: line.text, options: [], range: NSRange(line.text.startIndex..., in: line.text)),
-                   let range = Range(match.range, in: line.text) {
-                    let dateStr = String(line.text[range])
-                    for df in formatters {
-                        if let parsed = df.date(from: dateStr) {
-                            return parsed
-                        }
-                    }
-                }
-            }
-        }
-
-        return nil
+        lines.lazy.compactMap { ReceiptDateParser.date(in: $0.text) }.first
     }
 
     private func containsDatePattern(_ text: String) -> Bool {
@@ -275,7 +243,7 @@ final class ReceiptAIService {
         let trimmed = text.trimmingCharacters(in: .whitespacesAndNewlines)
 
         // Pattern 1: e.g. "2x Cappuccino 9.00" or "2 x Latte 8.50" or "Cappuccino 4.50"
-        let regexPattern = #"^(?:(\d+)\s*[xX]\s+)?(.+?)\s+[$Rp€£]?\s*([0-9]+(?:[.,][0-9]{2,3})*(?:[.,][0-9]{1,2})?)$"#
+        let regexPattern = #"^(?:(\d+)\s*[xX]\s+)?(.+?)\s+(?:Rp\.?|[$€£])?\s*([0-9]+(?:[.,][0-9]{2,3})*(?:[.,][0-9]{1,2})?)$"#
 
         if let regex = try? NSRegularExpression(pattern: regexPattern, options: []),
            let match = regex.firstMatch(in: trimmed, range: NSRange(trimmed.startIndex..., in: trimmed)) {
@@ -297,14 +265,14 @@ final class ReceiptAIService {
             name = name.replacingOccurrences(of: #"^\d+[\.\)]\s*"#, with: "", options: .regularExpression)
 
             let priceStr = String(trimmed[priceRange])
-            if let price = parseAmountValue(priceStr) {
+            if let price = AmountParser.value(of: priceStr) {
                 return (name: name, quantity: quantity, price: price)
             }
         }
 
         // Fallback: Check if line ends with a number
         let components = trimmed.components(separatedBy: .whitespaces).filter { !$0.isEmpty }
-        if components.count >= 2, let last = components.last, let price = parseAmountValue(last) {
+        if components.count >= 2, let last = components.last, let price = AmountParser.value(of: last) {
             let name = components.dropLast().joined(separator: " ")
             if name.count >= 2 && !name.allSatisfy({ $0.isNumber || $0.isPunctuation }) {
                 return (name: name, quantity: 1, price: price)
@@ -363,50 +331,7 @@ final class ReceiptAIService {
               let range = Range(match.range(at: 1), in: text) else {
             return nil
         }
-        return parseAmountValue(String(text[range]))
-    }
-
-    private func parseAmountValue(_ string: String) -> Double? {
-        var cleaned = string
-            .replacingOccurrences(of: " ", with: "")
-            .replacingOccurrences(of: "$", with: "")
-            .replacingOccurrences(of: "€", with: "")
-            .replacingOccurrences(of: "£", with: "")
-            .replacingOccurrences(of: "Rp", with: "", options: .caseInsensitive)
-
-        // Handle Indonesian / European format: 15.000,00 or 15.000 -> 15000
-        if cleaned.contains(".") && cleaned.contains(",") {
-            if cleaned.lastIndex(of: ",")! > cleaned.lastIndex(of: ".")! {
-                // e.g. 1.250,50
-                cleaned = cleaned.replacingOccurrences(of: ".", with: "").replacingOccurrences(of: ",", with: ".")
-            } else {
-                // e.g. 1,250.50
-                cleaned = cleaned.replacingOccurrences(of: ",", with: "")
-            }
-        } else if cleaned.contains(",") {
-            // e.g. 12,50 (decimal) or 12,000 (thousands)
-            let parts = cleaned.split(separator: ",")
-            if parts.count == 2 && parts[1].count == 2 {
-                cleaned = cleaned.replacingOccurrences(of: ",", with: ".")
-            } else if parts.count == 2 && parts[1].count == 3 {
-                cleaned = cleaned.replacingOccurrences(of: ",", with: "")
-            } else {
-                cleaned = cleaned.replacingOccurrences(of: ",", with: ".")
-            }
-        } else if cleaned.contains(".") {
-            // Check if thousands e.g. 15.000 (Indonesian Rupiah without cents)
-            let parts = cleaned.split(separator: ".")
-            if parts.count == 2 && parts[1].count == 3 && Int(parts[1]) != nil && Int(parts[0]) != nil {
-                // Likely thousands separator like 50.000
-                // If the app's currency is IDR or number is >= 1000 without decimal, treat as thousand
-                let locale = Locale.current
-                if locale.currency?.identifier == "IDR" || locale.identifier.contains("id") {
-                    cleaned = cleaned.replacingOccurrences(of: ".", with: "")
-                }
-            }
-        }
-
-        return Double(cleaned)
+        return AmountParser.value(of: String(text[range]))
     }
 
     // MARK: - Smart Category Classifier
@@ -570,12 +495,7 @@ final class ReceiptAIService {
         let merchant = parsedDict["merchant"] as? String ?? "Receipt"
         let total = parsedDict["total"] as? Double ?? 0.0
 
-        var date = Date()
-        if let dateStr = parsedDict["date"] as? String {
-            let df = DateFormatter()
-            df.dateFormat = "yyyy-MM-dd"
-            date = df.date(from: dateStr) ?? Date()
-        }
+        let date = (parsedDict["date"] as? String).flatMap { ReceiptDateParser.date(in: $0) } ?? Date()
 
         let categoryRaw = parsedDict["category"] as? String ?? "Other"
         let category = ExpenseCategory(rawValue: categoryRaw) ?? .other

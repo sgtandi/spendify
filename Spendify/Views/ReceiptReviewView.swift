@@ -16,7 +16,7 @@ struct ReceiptReviewView: View {
 
     @State var scannedReceipt: ScannedReceipt
     let receiptImage: UIImage?
-    var onSaved: (() -> Void)?
+    var onSaved: ((Date) -> Void)?
 
     @State private var merchantText: String = ""
     @State private var amountString: String = ""
@@ -26,7 +26,7 @@ struct ReceiptReviewView: View {
     @State private var items: [ReceiptItem] = []
 
     private var parsedAmount: Double {
-        Double(amountString.replacingOccurrences(of: ",", with: ".")) ?? 0.0
+        AmountParser.value(of: amountString) ?? 0.0
     }
 
     private var selectedItemsTotal: Double {
@@ -183,7 +183,7 @@ struct ReceiptReviewView: View {
         )
         modelContext.insert(expense)
         try? modelContext.save()
-        onSaved?()
+        onSaved?(date)
         dismiss()
     }
 
@@ -206,7 +206,7 @@ struct ReceiptReviewView: View {
         }
 
         try? modelContext.save()
-        onSaved?()
+        onSaved?(date)
         dismiss()
     }
 }

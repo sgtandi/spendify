@@ -18,6 +18,11 @@ struct ExpenseRowView: View {
         expense.category.localizedTitle(using: languageManager)
     }
 
+    private var dateFormat: Date.FormatStyle {
+        let format = Date.FormatStyle.dateTime.day().month(.abbreviated).hour().minute()
+        return Calendar.current.isDate(expense.date, equalTo: Date(), toGranularity: .year) ? format : format.year()
+    }
+
     private var layout: AnyLayout {
         dynamicTypeSize.isAccessibilitySize
             ? AnyLayout(VStackLayout(alignment: .leading, spacing: 4))
@@ -37,7 +42,7 @@ struct ExpenseRowView: View {
                     Text(expense.note.isEmpty ? categoryTitle : expense.note)
                         .lineLimit(dynamicTypeSize.isAccessibilitySize ? 3 : 1)
 
-                    Text(expense.date, format: .dateTime.day().month(.abbreviated).hour().minute())
+                    Text(expense.date, format: dateFormat)
                         .font(.subheadline)
                         .foregroundStyle(.secondary)
                 }

@@ -13,7 +13,7 @@ struct SummaryCardView: View {
     let total: Double
     @Binding var selectedPeriod: TimePeriod
 
-    private let periods: [TimePeriod] = [.week, .month, .year]
+    var periods: [TimePeriod] = [.week, .month, .year]
 
     var body: some View {
         VStack(alignment: .leading, spacing: 20) {

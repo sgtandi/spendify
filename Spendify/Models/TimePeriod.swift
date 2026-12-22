@@ -42,15 +42,15 @@ enum TimePeriod: String, CaseIterable, Identifiable {
         }
     }
 
-    /// Returns the start date for this period relative to the given reference date (defaults to now).
-    func startDate(relativeTo now: Date = Date(), calendar: Calendar = .current) -> Date? {
+    /// Returns the calendar interval for this period, or nil when it has no limits.
+    private func interval(relativeTo now: Date, calendar: Calendar) -> DateInterval? {
         switch self {
         case .week:
-            return calendar.dateInterval(of: .weekOfYear, for: now)?.start
+            return calendar.dateInterval(of: .weekOfYear, for: now)
         case .month:
-            return calendar.dateInterval(of: .month, for: now)?.start
+            return calendar.dateInterval(of: .month, for: now)
         case .year:
-            return calendar.dateInterval(of: .year, for: now)?.start
+            return calendar.dateInterval(of: .year, for: now)
         case .all:
             return nil
         }
@@ -58,9 +58,9 @@ enum TimePeriod: String, CaseIterable, Identifiable {
 
     /// Checks if a given date falls within this time period.
     func contains(date: Date, relativeTo now: Date = Date(), calendar: Calendar = .current) -> Bool {
-        guard let start = startDate(relativeTo: now, calendar: calendar) else {
+        guard let interval = interval(relativeTo: now, calendar: calendar) else {
             return true
         }
-        return date >= start && date <= now
+        return date >= interval.start && date < interval.end
     }
 }

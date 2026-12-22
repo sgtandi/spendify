@@ -12,7 +12,7 @@ struct ReceiptScannerSheet: View {
     @Environment(\.dismiss) private var dismiss
     @EnvironmentObject private var languageManager: LanguageManager
 
-    var onReceiptSaved: (() -> Void)?
+    var onReceiptSaved: ((Date) -> Void)?
     var onReceiptRecognizedForManualEntry: ((ScannedReceipt) -> Void)?
 
     @State private var isShowingCamera: Bool = false
@@ -34,8 +34,8 @@ struct ReceiptScannerSheet: View {
                     ReceiptReviewView(
                         scannedReceipt: receipt,
                         receiptImage: processingImage,
-                        onSaved: {
-                            onReceiptSaved?()
+                        onSaved: { date in
+                            onReceiptSaved?(date)
                             dismiss()
                         }
                     )

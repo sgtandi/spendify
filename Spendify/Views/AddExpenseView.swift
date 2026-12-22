@@ -14,6 +14,8 @@ struct AddExpenseView: View {
     @EnvironmentObject private var languageManager: LanguageManager
     @EnvironmentObject private var currencyManager: CurrencyManager
 
+    var onSaved: ((Date) -> Void)?
+
     enum Field: Hashable {
         case amount
         case note
@@ -35,14 +37,11 @@ struct AddExpenseView: View {
     }
 
     private var isValid: Bool {
-        guard let amount = Double(amountString.replacingOccurrences(of: ",", with: ".")), amount > 0 else {
-            return false
-        }
-        return true
+        parsedAmount > 0
     }
 
     private var parsedAmount: Double {
-        Double(amountString.replacingOccurrences(of: ",", with: ".")) ?? 0.0
+        AmountParser.value(of: amountString) ?? 0.0
     }
 
     var body: some View {
@@ -133,6 +132,7 @@ struct AddExpenseView: View {
         )
         modelContext.insert(expense)
         try? modelContext.save()
+        onSaved?(date)
         dismiss()
     }
 }
