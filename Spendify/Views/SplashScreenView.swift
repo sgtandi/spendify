@@ -120,7 +120,7 @@ struct SplashScreenView: View {
                             finishSplash()
                         }
 
-                        Text(languageManager.localized(.loginPrivacyNote))
+                        Text(AppLinks.legalNote(languageManager.localized(.loginPrivacyNote)))
                             .font(.footnote)
                             .foregroundStyle(.secondary)
                             .multilineTextAlignment(.center)

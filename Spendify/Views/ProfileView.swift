@@ -87,6 +87,10 @@ struct ProfileView: View {
                         isShowingOnboardingSheet = true
                     }
 
+                    Link(languageManager.localized(.support), destination: AppLinks.support)
+                    Link(languageManager.localized(.privacyPolicy), destination: AppLinks.privacy)
+                    Link(languageManager.localized(.termsOfUse), destination: AppLinks.terms)
+
                     LabeledContent(languageManager.localized(.appVersion), value: appVersion)
                 }
             }

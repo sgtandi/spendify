@@ -71,6 +71,9 @@ enum LocalizedKey: String {
     case onboardingPrivacyBadge
     case currencyPreference
     case resetOnboarding
+    case support
+    case privacyPolicy
+    case termsOfUse
     case onboardingCapabilitiesHeader
     case onboardingStep1Headline
     case onboardingStep1Lead
@@ -217,6 +220,9 @@ enum LocalizedKey: String {
         case .onboardingPrivacyBadge: return "100% Private & Anonymous"
         case .currencyPreference: return "Currency"
         case .resetOnboarding: return "View Introduction"
+        case .support: return "Support"
+        case .privacyPolicy: return "Privacy Policy"
+        case .termsOfUse: return "Terms of Use"
         case .onboardingCapabilitiesHeader: return "What Struku Can Do"
         case .onboardingStep1Headline: return "Smart tools, zero friction."
         case .onboardingStep1Lead: return "Smart tools, zero friction."
@@ -238,7 +244,7 @@ enum LocalizedKey: String {
         case .onboardingStep2PreviewSubtitle: return "Receipt scans & daily expenses will format like this"
         case .onboardingStep2PreviewSampleExpense: return "Coffee & Bakery"
         case .onboardingStep2Hint: return "Tip: Tap the camera icon on the Home dashboard anytime to scan receipts directly into these pockets!"
-        case .loginPrivacyNote: return "By continuing, you agree to our Terms and Privacy Policy."
+        case .loginPrivacyNote: return "By continuing, you agree to our [Terms]({terms}) and [Privacy Policy]({privacy})."
         case .tabHome: return "Home"
         case .tabProfile: return "Settings"
         case .appTitle: return "Struku"
@@ -342,6 +348,9 @@ enum LocalizedKey: String {
         case .onboardingPrivacyBadge: return "100% Privat & Anonim"
         case .currencyPreference: return "Mata Uang"
         case .resetOnboarding: return "Lihat Pengenalan"
+        case .support: return "Bantuan"
+        case .privacyPolicy: return "Kebijakan Privasi"
+        case .termsOfUse: return "Ketentuan Penggunaan"
         case .onboardingCapabilitiesHeader: return "Yang Bisa Dilakukan Struku"
         case .onboardingStep1Headline: return "Alat cerdas, tanpa ribet."
         case .onboardingStep1Lead: return "Alat cerdas, tanpa ribet."
@@ -363,7 +372,7 @@ enum LocalizedKey: String {
         case .onboardingStep2PreviewSubtitle: return "Hasil pindai struk & catatan harian akan tampil seperti di atas"
         case .onboardingStep2PreviewSampleExpense: return "Kopi & Roti"
         case .onboardingStep2Hint: return "Tip: Di Beranda, Anda bisa mengetuk tombol kamera kapan saja untuk memindai struk langsung ke kantong ini!"
-        case .loginPrivacyNote: return "Dengan melanjutkan, Anda menyetujui Ketentuan & Kebijakan Privasi."
+        case .loginPrivacyNote: return "Dengan melanjutkan, Anda menyetujui [Ketentuan]({terms}) dan [Kebijakan Privasi]({privacy})."
         case .tabHome: return "Beranda"
         case .tabProfile: return "Pengaturan"
         case .appTitle: return "Struku"
