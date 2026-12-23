@@ -16,6 +16,7 @@ struct ReceiptScannerSheet: View {
     var onReceiptRecognizedForManualEntry: ((ScannedReceipt) -> Void)?
 
     @State private var isShowingCamera: Bool = false
+    @State private var cameraResult: Result<[UIImage], Error>?
     @State private var selectedPhotoItem: PhotosPickerItem? = nil
     @State private var isProcessing: Bool = false
     @State private var processingImage: UIImage? = nil
@@ -55,23 +56,27 @@ struct ReceiptScannerSheet: View {
                     }
                 }
             }
-            .fullScreenCover(isPresented: $isShowingCamera) {
-                DocumentScannerView(isPresented: $isShowingCamera) { scannedImage in
-                    processImage(scannedImage)
+            .fullScreenCover(isPresented: $isShowingCamera, onDismiss: handleCameraResult) {
+                DocumentScannerView(isPresented: $isShowingCamera) { images in
+                    cameraResult = .success(images)
                 } onError: { error in
-                    errorMessage = error.localizedDescription
-                    isShowingErrorAlert = true
+                    cameraResult = .failure(error)
                 }
                 .ignoresSafeArea()
             }
             .onChange(of: selectedPhotoItem) { _, newItem in
                 guard let newItem else { return }
+                // Clearing the selection lets the same photo be chosen again.
+                selectedPhotoItem = nil
+                isProcessing = true
+                processingImage = nil
                 Task {
                     if let data = try? await newItem.loadTransferable(type: Data.self),
                        let image = UIImage(data: data) {
-                        await MainActor.run {
-                            processImage(image)
-                        }
+                        processImages([image])
+                    } else {
+                        isProcessing = false
+                        showError(languageManager.localized(.photoLoadFailed))
                     }
                 }
             }
@@ -132,13 +137,29 @@ struct ReceiptScannerSheet: View {
         .frame(maxWidth: .infinity, maxHeight: .infinity)
     }
 
-    private func processImage(_ image: UIImage) {
-        processingImage = image
+    /// Runs once the camera has closed, because alerts and screens shown while it is still
+    /// closing can be dropped.
+    private func handleCameraResult() {
+        defer { cameraResult = nil }
+        switch cameraResult {
+        case .success(let images): processImages(images)
+        case .failure(let error): showError(error.localizedDescription)
+        case nil: break
+        }
+    }
+
+    private func showError(_ message: String) {
+        errorMessage = message
+        isShowingErrorAlert = true
+    }
+
+    private func processImages(_ images: [UIImage]) {
+        processingImage = images.first
         isProcessing = true
 
         Task {
             do {
-                let receipt = try await ReceiptAIService.shared.scanReceipt(from: image)
+                let receipt = try await ReceiptAIService.shared.scanReceipt(from: images)
                 await MainActor.run {
                     self.isProcessing = false
                     if let manualHandler = self.onReceiptRecognizedForManualEntry {
@@ -151,8 +172,7 @@ struct ReceiptScannerSheet: View {
             } catch {
                 await MainActor.run {
                     self.isProcessing = false
-                    self.errorMessage = error.localizedDescription
-                    self.isShowingErrorAlert = true
+                    self.showError(self.languageManager.localized(.receiptUnreadable))
                 }
             }
         }
@@ -160,6 +180,6 @@ struct ReceiptScannerSheet: View {
 
     private func testWithSampleReceipt() {
         let sampleImage = ReceiptAIService.generateSampleReceipt()
-        processImage(sampleImage)
+        processImages([sampleImage])
     }
 }

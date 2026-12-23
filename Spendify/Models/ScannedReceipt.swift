@@ -7,7 +7,7 @@
 
 import Foundation
 
-struct ReceiptItem: Identifiable, Equatable, Hashable {
+nonisolated struct ReceiptItem: Identifiable, Equatable, Hashable {
     let id: UUID
     var name: String
     var quantity: Int
@@ -38,7 +38,7 @@ struct ReceiptItem: Identifiable, Equatable, Hashable {
     }
 }
 
-struct ScannedReceipt: Identifiable, Equatable {
+nonisolated struct ScannedReceipt: Identifiable, Equatable {
     let id: UUID
     var merchantName: String
     var date: Date

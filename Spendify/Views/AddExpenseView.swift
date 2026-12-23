@@ -109,7 +109,7 @@ struct AddExpenseView: View {
     private func applyScannedReceipt(_ receipt: ScannedReceipt) {
         let total = receipt.effectiveTotal
         if total > 0 {
-            amountString = String(format: "%.2f", total)
+            amountString = AmountParser.text(for: total)
         }
         selectedCategory = receipt.suggestedCategory
         date = receipt.date

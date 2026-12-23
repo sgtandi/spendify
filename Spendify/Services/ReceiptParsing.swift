@@ -5,7 +5,7 @@
 
 import Foundation
 
-enum ReceiptDateParser {
+nonisolated enum ReceiptDateParser {
     private static let monthPrefixes: [String: Int] = [
         "jan": 1, "feb": 2, "mar": 3, "apr": 4, "may": 5, "mei": 5, "jun": 6, "jul": 7,
         "aug": 8, "agu": 8, "ags": 8, "sep": 9, "oct": 10, "okt": 10, "nov": 11, "dec": 12, "des": 12
@@ -13,17 +13,26 @@ enum ReceiptDateParser {
 
     /// Finds the first believable receipt date in the text. Two-digit years mean 20xx, and dates
     /// in the future or more than ten years old are treated as misreads.
-    static func date(in text: String, now: Date = Date(), calendar: Calendar = Calendar(identifier: .gregorian)) -> Date? {
-        for groups in matches(#"\b(\d{4})[/.-](\d{1,2})[/.-](\d{1,2})\b"#, in: text) {
+    static func date(
+        in text: String,
+        allowsDots: Bool = true,
+        monthFirst: Bool = false,
+        now: Date = Date(),
+        calendar: Calendar = Calendar(identifier: .gregorian)
+    ) -> Date? {
+        let separator = allowsDots ? "[/.-]" : "[/-]"
+
+        for groups in matches(#"\b(\d{4})\s?"# + separator + #"\s?(\d{1,2})\s?"# + separator + #"\s?(\d{1,2})\b"#, in: text) {
             if let date = date(day: groups[2], month: groups[1], year: groups[0], now: now, calendar: calendar) {
                 return date
             }
         }
 
-        for groups in matches(#"\b(\d{1,2})[/.-](\d{1,2})[/.-](\d{4}|\d{2})\b"#, in: text) {
-            // Day first, as printed in Indonesia, then month first.
-            if let date = date(day: groups[0], month: groups[1], year: groups[2], now: now, calendar: calendar)
-                ?? date(day: groups[1], month: groups[0], year: groups[2], now: now, calendar: calendar) {
+        for groups in matches(#"\b(\d{1,2})\s?"# + separator + #"\s?(\d{1,2})\s?"# + separator + #"\s?(\d{4}|\d{2})\b"#, in: text) {
+            // Day first, as printed in Indonesia, unless the receipt is American.
+            let (first, second) = monthFirst ? (1, 0) : (0, 1)
+            if let date = date(day: groups[first], month: groups[second], year: groups[2], now: now, calendar: calendar)
+                ?? date(day: groups[second], month: groups[first], year: groups[2], now: now, calendar: calendar) {
                 return date
             }
         }
@@ -73,7 +82,12 @@ enum ReceiptDateParser {
     }
 }
 
-enum AmountParser {
+nonisolated enum AmountParser {
+    /// Plain digits for the amount field, with cents only when there are some.
+    static func text(for value: Double) -> String {
+        String(format: value == value.rounded() ? "%.0f" : "%.2f", value)
+    }
+
     /// Reads an amount written with either "." or "," as the thousands separator.
     /// Groups of exactly three digits are thousands, so "25.000" and "25,000" are both 25000.
     static func value(of string: String) -> Double? {

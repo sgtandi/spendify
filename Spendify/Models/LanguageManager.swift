@@ -143,6 +143,9 @@ enum LocalizedKey: String {
     case merchant
     case recognizedItems
     case noItemsDetected
+    case totalNotFound
+    case receiptUnreadable
+    case photoLoadFailed
     case saveCombinedExpense
     case saveIndividualItems
     case saveReceipt
@@ -282,6 +285,9 @@ enum LocalizedKey: String {
         case .merchant: return "Store"
         case .recognizedItems: return "Items"
         case .noItemsDetected: return "No items found. Only the total will be saved."
+        case .totalNotFound: return "The total couldn’t be read. Enter it to save this expense."
+        case .receiptUnreadable: return "Lay the receipt flat in good light, then try again."
+        case .photoLoadFailed: return "This photo couldn’t be opened. Check your connection if it’s in iCloud, or choose another."
         case .saveCombinedExpense: return "Save as 1 Expense"
         case .saveIndividualItems: return "Save Items Separately"
         case .saveReceipt: return "Save to Expenses"
@@ -410,6 +416,9 @@ enum LocalizedKey: String {
         case .merchant: return "Toko"
         case .recognizedItems: return "Barang"
         case .noItemsDetected: return "Barang tidak ditemukan. Hanya total yang akan disimpan."
+        case .totalNotFound: return "Total tidak terbaca. Masukkan total untuk menyimpan pengeluaran ini."
+        case .receiptUnreadable: return "Letakkan struk secara rata di tempat terang, lalu coba lagi."
+        case .photoLoadFailed: return "Foto ini tidak dapat dibuka. Periksa koneksi jika foto ada di iCloud, atau pilih foto lain."
         case .saveCombinedExpense: return "Simpan 1 Total Pengeluaran"
         case .saveIndividualItems: return "Simpan Setiap Barang Terpisah"
         case .saveReceipt: return "Simpan ke Pengeluaran"

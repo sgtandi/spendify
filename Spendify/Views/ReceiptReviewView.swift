@@ -24,13 +24,10 @@ struct ReceiptReviewView: View {
     @State private var date: Date = Date()
     @State private var note: String = ""
     @State private var items: [ReceiptItem] = []
+    @State private var isInitialized: Bool = false
 
     private var parsedAmount: Double {
         AmountParser.value(of: amountString) ?? 0.0
-    }
-
-    private var selectedItemsTotal: Double {
-        items.filter { $0.isSelected }.reduce(0) { $0 + $1.price }
     }
 
     private var isValid: Bool {
@@ -63,8 +60,14 @@ struct ReceiptReviewView: View {
                 Text("\(languageManager.localized(.scanConfidence)): \(scannedReceipt.confidence, format: .percent.precision(.fractionLength(0)))")
             }
 
-            Section(languageManager.localized(.amount)) {
+            Section {
                 AmountField(text: $amountString)
+            } header: {
+                Text(languageManager.localized(.amount))
+            } footer: {
+                if scannedReceipt.effectiveTotal <= 0 {
+                    Text(languageManager.localized(.totalNotFound))
+                }
             }
 
             Section {
@@ -147,6 +150,8 @@ struct ReceiptReviewView: View {
     }
 
     private func initializeForm() {
+        guard !isInitialized else { return }
+        isInitialized = true
         merchantText = scannedReceipt.merchantName
         selectedCategory = scannedReceipt.suggestedCategory
         date = scannedReceipt.date
@@ -154,11 +159,11 @@ struct ReceiptReviewView: View {
 
         let total = scannedReceipt.effectiveTotal
         if total > 0 {
-            amountString = String(format: "%.2f", total)
+            amountString = AmountParser.text(for: total)
         }
 
         if !items.isEmpty {
-            let itemSummary = items.map { "\($0.name) (\($0.formattedPrice))" }.joined(separator: ", ")
+            let itemSummary = items.map { "\($0.name) (\(currencyManager.format($0.price)))" }.joined(separator: ", ")
             note = "\(merchantText): \(itemSummary)"
         } else if !merchantText.isEmpty && merchantText != "Receipt" {
             note = merchantText
@@ -166,10 +171,10 @@ struct ReceiptReviewView: View {
     }
 
     private func recalculateTotalIfSelectedOnly() {
-        let total = selectedItemsTotal
-        if total > 0 {
-            amountString = String(format: "%.2f", total)
-        }
+        // Take away only what was deselected, so tax and service stay in the total.
+        let deselected = items.filter { !$0.isSelected }.reduce(0) { $0 + $1.price }
+        let total = deselected == 0 ? scannedReceipt.effectiveTotal : max(scannedReceipt.effectiveTotal - deselected, 0)
+        amountString = total > 0 ? AmountParser.text(for: total) : ""
     }
 
     private func saveCombinedExpense() {

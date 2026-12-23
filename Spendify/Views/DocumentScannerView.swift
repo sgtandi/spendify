@@ -10,7 +10,7 @@ import VisionKit
 
 struct DocumentScannerView: UIViewControllerRepresentable {
     @Binding var isPresented: Bool
-    var onScanCompleted: (UIImage) -> Void
+    var onScanCompleted: ([UIImage]) -> Void
     var onError: ((Error) -> Void)?
 
     static var isSupported: Bool {
@@ -38,8 +38,7 @@ struct DocumentScannerView: UIViewControllerRepresentable {
 
         func documentCameraViewController(_ controller: VNDocumentCameraViewController, didFinishWith scan: VNDocumentCameraScan) {
             if scan.pageCount > 0 {
-                let image = scan.imageOfPage(at: 0)
-                parent.onScanCompleted(image)
+                parent.onScanCompleted((0..<scan.pageCount).map(scan.imageOfPage))
             }
             parent.isPresented = false
         }
